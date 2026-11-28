@@ -176,6 +176,10 @@
                         送信
                     </button>
                 </div>
+                <!-- AI機能のデータの扱い（公開版は Gemini API の無料枠を利用しているため） -->
+                <p id="ai-data-notice" class="mt-2 text-[10px] text-slate-500 leading-relaxed">
+                    ⚠️ AI機能は Google の Gemini API（無料枠）を利用しています。レポートの生成・詳細分析・質問の内容は Google に送信され、Google の製品改善に利用される場合があります。個人情報や機密情報は入力しないでください。
+                </p>
             </div>
         </div>
 
@@ -831,6 +835,9 @@
             };
 
             panel.classList.remove("hidden");
+            // file:// ではご自身のキーを使うため、データの扱いはそのキーの利用条件（無料枠か有料枠か）による
+            document.getElementById("ai-data-notice").textContent =
+                "⚠️ AI機能はご自身の Gemini APIキーで Google に直接送信されます。無料枠のキーの場合、送信した内容は Google の製品改善に利用される場合があります。個人情報や機密情報は入力しないでください。";
             try { remember.checked = !!localStorage.getItem(BYOK_STORAGE_KEY); } catch (e) {}
             refreshStatus();
 

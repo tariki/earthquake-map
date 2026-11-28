@@ -79,6 +79,7 @@ def test_server_mode_calls_api_instead_of_gemini(page: Page, live_server, fake_g
 
     open_ai_tab(page, live_server)
     expect(page.locator("#byok-panel")).to_be_hidden()
+    expect(page.locator("#ai-data-notice")).to_contain_text("Gemini API（無料枠）")
 
     with page.expect_request("**/api/ai") as request_info:
         send_chat(page)
@@ -112,6 +113,7 @@ def test_file_mode_requires_key(page: Page):
     open_ai_tab(page, HTML_FILE_URL)
     expect(page.locator("#byok-panel")).to_be_visible()
     expect(page.locator("#byok-status")).to_have_text("未設定")
+    expect(page.locator("#ai-data-notice")).to_contain_text("ご自身の Gemini APIキー")
     send_chat(page)
     expect(page.locator("#ai-output")).to_contain_text("Gemini APIキーが設定されていません")
 
