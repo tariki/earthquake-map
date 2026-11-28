@@ -267,8 +267,9 @@ async def index() -> FileResponse:
     return FileResponse(HTML_PATH, media_type="text/html")
 
 
-@app.get("/healthz", include_in_schema=False)
-async def healthz() -> dict:
+# Cloud Run では末尾が z のパス（/healthz など）は予約されていてアプリに届かないため /health にする
+@app.get("/health", include_in_schema=False)
+async def health() -> dict:
     return {"status": "ok"}
 
 

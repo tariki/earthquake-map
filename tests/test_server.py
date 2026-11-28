@@ -18,8 +18,8 @@ def post_ai(body: dict, ip: str = "203.0.113.1"):
 # ----------------- 配信 -----------------
 
 
-def test_healthz():
-    response = client.get("/healthz")
+def test_health():
+    response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
