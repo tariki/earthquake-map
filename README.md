@@ -101,33 +101,17 @@ docker run --rm -p 8080:8080 -e GEMINI_API_KEY="ご自身のGemini APIキー" ea
 
 ### ① Cloud Run で公開する
 
-事前に [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)（`gcloud`）をインストールし、`gcloud auth login` と `gcloud config set project <プロジェクトID>` を済ませておきます。
+Google Cloud を初めて使う場合も含めて、手順と各手順の意味を [`docs/deploy.md`](docs/deploy.md) にまとめています。おおまかな流れは次のとおりです。
 
-```bash
-# 使うサービスを有効にする
-gcloud services enable run.googleapis.com secretmanager.googleapis.com cloudbuild.googleapis.com
-
-# 1. Gemini APIキーを Secret Manager に登録する（キーは標準入力から渡し、履歴に残さない）
-printf '%s' "ご自身のGemini APIキー" | gcloud secrets create gemini-api-key --data-file=-
-
-# 2. Cloud Run 用のサービスアカウントを作り、キーの読み取りだけを許可する
-gcloud iam service-accounts create earthquake-map-run
-gcloud secrets add-iam-policy-binding gemini-api-key \
-  --member="serviceAccount:earthquake-map-run@<プロジェクトID>.iam.gserviceaccount.com" \
-  --role="roles/secretmanager.secretAccessor"
-
-# 3. デプロイする（リポジトリのルートで実行）
-gcloud run deploy earthquake-map \
-  --source . \
-  --region asia-northeast1 \
-  --service-account earthquake-map-run@<プロジェクトID>.iam.gserviceaccount.com \
-  --set-secrets GEMINI_API_KEY=gemini-api-key:latest \
-  --min-instances 0 \
-  --max-instances 2 \
-  --allow-unauthenticated
-```
-
-デプロイ後、費用の上限として Cloud Billing の「予算とアラート」で **spend cap** タイプの予算を、Gemini API 用と Cloud Run 用に1つずつ作成します。上限に達すると、そのサービスの利用が月末まで自動で停止します。厳密な上限ではなく超過分も請求されるため、許容額より少し低めに設定してください（詳細は [`docs/architecture.md`](docs/architecture.md) の「コスト管理」）。
+1. Google Cloud CLI（`gcloud`）をインストールしてログインする
+2. Cloud Run 用のプロジェクトを作り（組織があれば組織の中に）、請求先アカウントをつなぐ
+3. Cloud Run、Secret Manager、Cloud Build、Artifact Registry を有効にする
+4. Gemini APIキーを Secret Manager に登録する
+5. Cloud Run 用のサービスアカウントを作り、キーの読み取りだけを許可する
+6. ビルド用のサービスアカウントの権限を `roles/run.builder` だけにする
+7. `gcloud run deploy --source .` でデプロイする（`--min-instances 0 --max-instances 2`）
+8. 動作（`/health`）と回数制限を確認する
+9. Cloud Run の費用の上限（spend cap）を設定する
 
 #### サーバーの設定（環境変数）
 
@@ -202,6 +186,8 @@ pytest -m browser --browser-channel chrome
 * `Dockerfile` — Cloud Run 用のコンテナ定義
 
 * `docs/architecture.md` — 設計書
+
+* `docs/deploy.md` — Cloud Run デプロイ手順
 
 * `README.md` — 本説明ドキュメント
 

@@ -1,6 +1,6 @@
 # アーキテクチャ設計: AI機能のサーバー化（Cloud Run + Secret Manager）
 
-* ステータス: 実装済み・Cloud Run 未デプロイ（2026-11-12）
+* ステータス: Cloud Run にデプロイ済み（2026-11-28、プロジェクト `earthquake-map-ariki`、サービス `earthquake-map`、リージョン `asia-northeast1`）
 * 目的: Gemini APIキーをコードやブラウザに置かずに Cloud Run で公開し、ダウンロードした HTML でもローカルで使えるようにする
 
 ## 背景
@@ -29,7 +29,7 @@ flowchart TB
     subgraph run["Cloud Run（Python / FastAPI）"]
         root["GET /<br/>earthquake_map.html を返す"]
         ai["POST /api/ai<br/>入力検証 → プロンプト組み立て"]
-        health["GET /healthz<br/>稼働確認"]
+        health["GET /health<br/>稼働確認"]
         cache[("地震データ<br/>10分キャッシュ")]
     end
 
@@ -150,7 +150,9 @@ earthquake-map/
 ├── pyproject.toml           # pytest の設定
 ├── .dockerignore
 ├── .gitignore               # .env などを除外
-├── docs/architecture.md     # 本ドキュメント
+├── docs/
+│   ├── architecture.md      # 本ドキュメント
+│   └── deploy.md            # Cloud Run デプロイ手順（初めての人向け）
 ├── README.md                # 使い方①②③、デプロイ手順、テストの実行方法
 └── LICENSE
 ```
@@ -204,8 +206,11 @@ earthquake-map/
 
 1. `gcloud secrets create gemini-api-key --data-file=-` でキーを登録する。
 2. Cloud Run 用の専用サービスアカウントを作り、`roles/secretmanager.secretAccessor` を付与する。
+   * ビルド用のサービスアカウント（Compute Engine の既定のサービスアカウント）には `roles/run.builder` だけを与える（組織の外で作ったプロジェクトでは、自動で付く `roles/editor` を外す）。
 3. `gcloud run deploy --source . --set-secrets GEMINI_API_KEY=gemini-api-key:latest --min-instances 0 --max-instances 2 --allow-unauthenticated --service-account <SA>` でデプロイする。
-4. Cloud Billing で spend cap タイプの予算を、Gemini API 用と Cloud Run 用に1つずつ作る（「コスト管理」参照）。
+4. Cloud Billing で spend cap タイプの予算を作る（Cloud Run 用。Gemini を有料枠で使う場合は Gemini API 用も。「コスト管理」参照）。
+
+手順の詳細と各手順の意味は [`deploy.md`](deploy.md) を参照。
 
 ## トレードオフ・既知の制約
 
