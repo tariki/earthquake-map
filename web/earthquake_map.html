@@ -52,12 +52,13 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+<!-- 高さは dvh（iOS のアドレスバーの表示・非表示に追従する画面の高さ）を使う -->
+<body class="bg-slate-950 text-slate-100 font-sans h-dvh w-screen flex flex-col md:flex-row overflow-hidden">
 
-    <!-- サイドバー / 情報コントロールパネル -->
-    <aside class="w-full md:w-96 bg-slate-900/90 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col z-[1000] shadow-2xl overflow-hidden shrink-0">
+    <!-- サイドバー / 情報コントロールパネル（スマートフォンでは地図の下に置き、パネル全体をスクロールさせる） -->
+    <aside class="order-2 md:order-1 w-full md:w-96 h-[55%] md:h-auto bg-slate-900/90 border-t md:border-t-0 md:border-r border-slate-800 flex flex-col z-[1000] shadow-2xl overflow-y-auto md:overflow-hidden shrink-0">
         <!-- ヘッダー -->
-        <div class="p-5 border-b border-slate-800 bg-slate-950/50">
+        <div class="p-4 md:p-5 border-b border-slate-800 bg-slate-950/50">
             <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2">
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
@@ -70,7 +71,7 @@
                 </div>
             </div>
             <h1 class="text-xl font-bold tracking-tight text-white">震度5以上 プロットマップ</h1>
-            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            <p class="hidden md:block text-xs text-slate-400 mt-1 leading-relaxed">
                 P2P地震情報APIと自動同期。2026年以降の国内震央データを1日2回自動で取得・重複回避配置します。
             </p>
         </div>
@@ -110,7 +111,7 @@
         </div>
 
         <!-- タイムラインセクション -->
-        <div id="section-timeline" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <div id="section-timeline" class="md:flex-1 md:min-h-0 md:overflow-y-auto p-4 space-y-2.5">
             <div class="flex justify-between items-center px-1 mb-1">
                 <span id="timeline-count-label" class="text-xs font-semibold text-slate-400">発生タイムライン (全12件)</span>
                 <span class="text-[10px] text-slate-500">日付の新しい順</span>
@@ -121,7 +122,7 @@
         </div>
 
         <!-- AI防災分析セクション（初期は非表示） -->
-        <div id="section-ai" class="flex-1 overflow-y-auto p-4 space-y-4 hidden flex flex-col">
+        <div id="section-ai" class="md:flex-1 md:min-h-0 md:overflow-y-auto p-4 space-y-4 hidden flex flex-col">
 
             <!-- Gemini APIキー設定（file:// で開いたときだけ表示） -->
             <div id="byok-panel" class="hidden shrink-0 bg-slate-950/70 border border-slate-800/80 rounded-lg p-3 space-y-2 text-[11px]">
@@ -193,7 +194,7 @@
     </aside>
 
     <!-- 地図領域 -->
-    <main class="flex-1 relative h-full w-full">
+    <main class="order-1 md:order-2 flex-1 min-h-0 relative w-full md:h-full">
         <div id="map" class="h-full w-full bg-slate-950"></div>
         
         <!-- マップ上オーバレイ：ラベル常時表示切替スイッチ -->
@@ -782,6 +783,7 @@
             tabAiBtn.className = "flex-1 py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition-all flex items-center justify-center gap-1";
             timelineSection.classList.remove("hidden");
             aiSection.classList.add("hidden");
+            document.querySelector("aside").scrollTop = 0;
         });
 
         tabAiBtn.addEventListener("click", () => {
@@ -789,6 +791,8 @@
             tabListBtn.className = "flex-1 py-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition-all";
             aiSection.classList.remove("hidden");
             timelineSection.classList.add("hidden");
+            // スマートフォンではパネル全体がスクロールするため、切り替え後に AI の回答欄が見えるよう先頭に戻す
+            document.querySelector("aside").scrollTop = 0;
         });
 
         // ----------------- Gemini API 連携ロジック -----------------
@@ -995,6 +999,8 @@ ${JSON.stringify(earthquakeData, null, 2)}
             const status = document.getElementById("ai-status");
             status.textContent = statusText;
             status.className = "text-[10px] text-amber-400 animate-pulse";
+            // スマートフォンではパネル全体がスクロールするため、回答欄が画面に入るようにする
+            output.parentElement.scrollIntoView({ block: "nearest" });
             output.innerHTML = `
                 <div class="flex flex-col items-center justify-center h-full py-12 text-slate-500">
                     <svg class="animate-spin h-6 w-6 text-emerald-500 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

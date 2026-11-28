@@ -106,6 +106,55 @@ def test_ai_output_is_html_escaped(page: Page, live_server, fake_gemini):
     assert page.evaluate("() => window.__xss") is None
 
 
+# ----------------- スマートフォンの画面サイズ -----------------
+
+
+@pytest.fixture
+def mobile_page(browser, playwright):
+    iphone = {k: v for k, v in playwright.devices["iPhone 13"].items() if k != "default_browser_type"}
+    context = browser.new_context(**iphone)
+    page = context.new_page()
+    page.route("https://cyberjapandata.gsi.go.jp/**", lambda route: route.abort())
+    page.route("https://api.p2pquake.net/**", lambda route: route.fulfill(json=[]))
+    yield page
+    context.close()
+
+
+def rect(page: Page, selector: str) -> dict:
+    return page.evaluate(f"() => document.querySelector('{selector}').getBoundingClientRect().toJSON()")
+
+
+def test_mobile_shows_map_above_scrollable_panel(mobile_page: Page):
+    mobile_page.goto(HTML_FILE_URL)
+    mobile_page.wait_for_load_state("load")
+    viewport_height = mobile_page.viewport_size["height"]
+
+    map_box, aside_box = rect(mobile_page, "#map"), rect(mobile_page, "aside")
+    assert map_box["height"] > 200  # 地図がパネルに押し出されて高さ0にならない
+    assert map_box["top"] < aside_box["top"]  # 地図が上、パネルが下
+    assert aside_box["bottom"] <= viewport_height + 1  # パネルが画面内に収まる
+
+    # パネルをスクロールすれば最下部（フッター）まで届く
+    footer_visible = mobile_page.evaluate("""() => {
+        const aside = document.querySelector('aside');
+        aside.scrollTop = aside.scrollHeight;
+        return document.querySelector('aside > div:last-child').getBoundingClientRect().bottom <= innerHeight + 1;
+    }""")
+    assert footer_visible
+
+
+def test_mobile_detail_analysis_scrolls_ai_output_into_view(mobile_page: Page):
+    mobile_page.goto(HTML_FILE_URL)
+    mobile_page.wait_for_load_state("load")
+    # タイムラインの下の方までスクロールしてから「AI詳細分析」を押す
+    last_button = mobile_page.locator("#eq-list button").last
+    last_button.scroll_into_view_if_needed()
+    last_button.click()
+    output_box, aside_box = rect(mobile_page, "#ai-output"), rect(mobile_page, "aside")
+    assert output_box["top"] >= aside_box["top"] - 1
+    assert output_box["top"] < mobile_page.viewport_size["height"]  # AI の回答欄が画面内に見えている
+
+
 # ----------------- ③ file:// で開いた場合（BYOK） -----------------
 
 
